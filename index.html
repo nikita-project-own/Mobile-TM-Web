@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Mobile TM</title>
+  <meta name="theme-color" content="#f7f9fe">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <script src="./appearance.js"></script>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./repeat.js" defer></script>
+  <script src="./app.js" defer></script>
+  <script src="./data.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+        <rect width="36" height="36" rx="11" fill="#3065ed"/>
+        <path d="m9 18 6 6 12-13" stroke="white" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </svg>
+      Mobile TM
+      <button id="manage" class="link">Категории</button>
+      <button id="search-open" aria-label="Поиск">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      </button>
+      <button class="link" id="search-close" hidden>Закрыть</button>
+      <button id="settings-open" aria-label="Настройки"><svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M10 2h4l.6 2.6 2 .9 2.3-1.2 2.8 3-1.4 2.1.7 2.1 2 .7v3.2l-2.4.6-1 2 .9 2-3 2.1-2-1.6-2 .5-.8 2H9.4l-.5-2.3-2-.9-2.2.9-2.4-3 1.4-2.2-.7-2-2-.7V9.6l2.5-.7 1-2-.8-2L7 3l1.6 1.3Z" transform="translate(1 0) scale(.92)"/>
+        <circle cx="12" cy="12" r="3.8"/></svg></button>
+    </header>
+    <div class="heading">
+      <div class="heading title-line">
+        <h1 id="section-title">Сегодня</h1>
+        <button aria-pressed="false" id="choose-tasks" aria-label="Выбрать задачи" title="Выбрать задачи" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m7 12 3 3 7-7"/></svg>
+        </button>
+      </div>
+      <span id="count" role="status">0 активных</span>
+    </div>
+    <section id="search-panel" hidden>
+      <div class="bar">
+        <input id="query" type="text" maxlength="160" placeholder="Задача или категория" aria-label="Поиск задач" enterkeyhint="search">
+        <button id="clear-query" aria-label="Очистить запрос">×</button>
+      </div>
+      <p role="status" id="search-status"></p>
+    </section>
+    <section id="daily">
+      <p id="day-label"></p>
+      <div class="heading"><span id="left"></span><span id="finished"></span></div>
+      <progress id="progress" aria-label="Выполнение задач на сегодня" max="1" value="0"></progress>
+    </section>
+    <section id="calendar" hidden>
+      <div class="bar modes">
+        <button data-mode="month">Месяц</button><button data-mode="week">Неделя</button><button data-mode="day">День</button>
+      </div>
+      <div class="heading period">
+        <button id="prev" aria-label="Назад">‹</button><strong id="period"></strong>
+        <button id="next" aria-label="Вперёд">›</button>
+      </div>
+      <div id="grid"></div>
+      <div class="heading"><strong id="selected"></strong><button class="link" id="jump">Сегодня</button></div>
+      <p id="free" hidden>На этот день задач нет</p>
+    </section>
+    <div class="bar tools">
+      <button id="filter-btn">Фильтры</button>
+      <button id="sort-btn">Сортировка</button>
+      <button id="reset" hidden>Сбросить</button>
+    </div>
+    <p id="no-match" hidden>По этим фильтрам задач нет</p>
+    <aside id="reminder" hidden>
+      <p>Пора сохранить резервную копию</p>
+      <div class="bar"><button id="remind-export">Создать копию</button><button id="dismiss">Позже</button></div>
+    </aside>
+    <p id="warning" role="alert" hidden></p>
+    <div class="bar" id="selection" hidden>
+      <strong id="selection-count" aria-live="polite"></strong><button id="all-visible">Выбрать все</button><button id="leave-selection">Выйти</button>
+    </div>
+    <div id="mass-bar" class="bar" hidden>
+      <button data-action="finish">Готово</button><button data-action="today">Срок</button>
+      <button data-action="trash">В корзину</button><button data-action="priority">Ещё</button>
+    </div>
+    <ul id="tasks" aria-label="Список задач"></ul>
+    <section id="empty">
+      <svg viewBox="0 0 240 190" width="240" height="190" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="paper" x2=".3" y2="1">
+            <stop stop-color="#fff"/><stop offset="1" stop-color="#f3f7ff"/>
+          </linearGradient>
+          <linearGradient id="blue" x2=".5" y2="1">
+            <stop stop-color="#689aff"/><stop offset="1" stop-color="#2458e3"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="120" cy="96" rx="86" ry="78" fill="#e9f0ff"/>
+        <ellipse cx="120" cy="100" rx="113" ry="48" transform="rotate(-24 120 100)" stroke="#cbdcff" stroke-dasharray="4 6"/>
+        <circle cx="26" cy="128" r="4" fill="#97b8ff"/>
+        <circle cx="201" cy="48" r="3" fill="#92b5ff"/>
+        <path d="M49 37q1 10 10 11-9 1-10 11-1-10-10-11 9-1 10-11M185 10q1 7 7 8-6 1-7 8-1-7-7-8 6-1 7-8" fill="#6796fa"/>
+        <g transform="rotate(9 120 94)">
+          <rect x="76" y="32" width="95" height="128" rx="15" fill="#9fbafb" opacity=".4"/>
+          <rect x="71" y="27" width="95" height="128" rx="15" fill="url(#paper)" stroke="#bbd1ff" stroke-width="2"/>
+          <rect x="96" y="19" width="45" height="17" rx="7" fill="url(#blue)"/>
+          <path d="M110 22a9 9 0 0 1 18 0" stroke="#6191ff" stroke-width="5"/>
+          <path d="M113 61h33m-33 28h26m-26 28h33" stroke="#c6d7fa" stroke-width="6" stroke-linecap="round"/>
+          <g stroke-width="2.5" stroke="#8fb1ff">
+            <rect x="87" y="54" width="14" height="14" rx="4"/>
+            <rect x="87" y="82" width="14" height="14" rx="4"/>
+            <rect x="87" y="110" width="14" height="14" rx="4"/>
+          </g>
+        </g>
+        <circle cx="164" cy="139" r="32" fill="url(#blue)" stroke="#f7f9fe" stroke-width="5"/>
+        <path d="m152 139 8 8 16-17" stroke="white" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+      </svg>
+      <h2>Задач пока нет</h2>
+      <p>Нажмите «+», чтобы добавить<br>первую задачу</p>
+    </section>
+    <button id="add" type="button" aria-label="Добавить задачу">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 5v22M5 16h22" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+    </button>
+  </main>
+  <nav aria-label="Разделы">
+    <button data-page="daily" aria-current="page">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>Сегодня
+    </button>
+    <button data-page="all">
+      <svg viewBox="0 0 24 24"><path d="m3 6 2 2 3-4M11 6h10M3 13l2 2 3-4m3 2h10M4 20h2m5 0h10"/></svg>Все задачи
+    </button>
+    <button data-page="calendar">
+      <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h2m4 0h2"/></svg>Календарь
+    </button>
+  </nav>
+
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="task-form">
+      <div class="heading">
+        <h2 id="editor-title">Новая задача</h2>
+        <button type="button" id="close" aria-label="Закрыть">×</button>
+      </div>
+      <label for="title">Название</label>
+      <input id="title" maxlength="160" required autofocus placeholder="Что нужно сделать?">
+      <label for="description">Описание <span>· необязательно</span></label>
+      <textarea id="description" maxlength="3000" rows="3" placeholder="Добавьте подробности"></textarea>
+      <fieldset class="priority">
+        <legend>Приоритет</legend>
+        <div class="choices">
+          <label><input type="radio" name="priority" value="none" aria-label="Без приоритета" checked>Без</label>
+          <label><input type="radio" name="priority" value="high">Высокий</label>
+          <label><input type="radio" name="priority" value="medium">Средний</label>
+          <label><input type="radio" name="priority" value="low">Низкий</label>
+        </div>
+      </fieldset>
+      <details id="schedule">
+        <summary id="when">Срок · без срока</summary>
+        <div class="bar">
+          <button type="button" id="today">Сегодня</button>
+          <button type="button" id="tomorrow">Завтра</button>
+          <button type="button" id="undate">Без срока</button>
+        </div>
+        <div class="dates">
+          <label>Дата<input type="date" id="date" min="0001-01-01" max="9999-12-31"></label>
+          <label>Время<input type="time" id="time"></label>
+        </div>
+      </details>
+      <div class="bar">
+        <select id="category" aria-label="Категория"></select>
+        <button type="button" id="manage-task" class="link" aria-label="Управление категориями">•••</button>
+      </div>
+      <div id="scope-wrap" hidden>
+        <label for="scope">Изменить или удалить</label>
+        <select id="scope">
+          <option value="one">Только эту задачу</option>
+          <option value="future">Эту и последующие задачи</option>
+        </select>
+      </div>
+      <details id="repeat-panel">
+        <summary id="repeat-label">Не повторять</summary>
+        <select id="repeat" aria-label="Повторение">
+          <option value="">Не повторять</option><option value="day">Каждый день</option>
+          <option value="work">По будням</option><option value="week">Каждую неделю</option>
+          <option value="month">Каждый месяц</option><option value="year">Каждый год</option>
+          <option value="custom">Настроить повторение</option>
+        </select>
+        <div id="custom" hidden>
+          <label for="interval">Интервал</label>
+          <div class="bar">
+            <input type="number" min="1" max="9999" value="1" id="interval" inputmode="numeric">
+            <select id="unit" aria-label="Единица интервала">
+              <option value="day">Дни</option><option value="week">Недели</option>
+              <option value="month">Месяцы</option><option value="year">Годы</option>
+            </select>
+          </div>
+          <div id="weekdays" hidden></div>
+        </div>
+        <div id="until-wrap" hidden>
+          <label for="until">До даты включительно <span>· необязательно</span></label>
+          <input type="date" id="until" min="0001-01-01" max="9999-12-31">
+        </div>
+      </details>
+      <p id="error" role="alert" hidden></p>
+      <button type="submit" id="save">Добавить</button>
+      <button type="button" id="delete" hidden>Удалить задачу</button>
+    </form>
+  </dialog>
+  <dialog id="categories" aria-labelledby="cat-heading">
+    <div class="heading"><h2 id="cat-heading">Категории</h2><button class="link" id="cat-close">Готово</button></div>
+    <div id="cat-list"></div>
+    <form id="cat-form">
+      <label for="cat-name">Новая категория</label>
+      <div class="bar">
+        <input id="cat-name" required maxlength="40" placeholder="Название">
+        <input id="color" type="color" value="#3065ed" aria-label="Цвет">
+      </div>
+      <p id="cat-error" role="alert" hidden>Не удалось сохранить. Откройте категории заново.</p>
+      <div class="bar">
+        <button id="cat-save">Создать</button>
+        <button id="cat-delete" type="button" hidden>Удалить</button>
+        <button id="cat-cancel" type="button" hidden>Отмена</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="filters" aria-labelledby="filters-heading">
+    <div class="heading"><h2 id="filters-heading">Фильтры</h2><button class="link" id="filters-close">Готово</button></div>
+    <label for="status-filter">Статус</label>
+    <select id="status-filter">
+      <option value="">Все задачи</option><option value="active">Активные</option><option value="done">Выполненные</option>
+    </select>
+    <label for="due-filter">Срок</label>
+    <select id="due-filter">
+      <option value="">Любой срок</option><option value="today">Сегодня</option><option value="tomorrow">Завтра</option>
+      <option value="late">Просроченные</option><option value="none">Без срока</option>
+    </select>
+    <label for="group-filter">Категория</label><select id="group-filter"></select>
+    <label for="level-filter">Приоритет</label>
+    <select id="level-filter">
+      <option value="">Любой приоритет</option><option value="high">Высокий</option>
+      <option value="medium">Средний</option><option value="low">Низкий</option><option value="none">Без приоритета</option>
+    </select>
+    <button id="clear" class="link">Сбросить все фильтры</button>
+  </dialog>
+  <dialog id="sorting" aria-labelledby="sort-heading">
+    <div class="heading"><h2 id="sort-heading">Сортировка</h2><button class="link" id="sort-close">Готово</button></div>
+    <select id="sort" aria-label="Порядок задач">
+      <option value="manual">Ручной порядок</option><option value="priority">По приоритету</option>
+      <option value="due">По сроку</option><option value="new">Сначала новые</option>
+      <option value="old">Сначала старые</option><option value="name">По названию</option>
+    </select>
+  </dialog>
+  <dialog id="move" aria-labelledby="move-heading">
+    <div class="heading"><h2 id="move-heading">Переместить</h2><button class="link" id="move-close">Закрыть</button></div>
+    <p id="moving-name"></p>
+    <div class="bar"><button id="up">↑ Вверх</button><button id="down">↓ Вниз</button></div>
+  </dialog>
+  <dialog id="quick" aria-labelledby="quick-title">
+    <div class="heading"><h2 id="quick-title">Действия с задачей</h2><button class="link" id="quick-close">Закрыть</button></div>
+    <p id="quick-name"></p>
+    <button id="pin" class="action"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l-2 3v5l3 4H5l3-4V6ZM12 15v7"/></svg><span>Закрепить</span></button>
+    <div class="bar">
+      <button id="quick-today">Сегодня</button><button id="quick-tomorrow">Завтра</button><button id="quick-clear">Без срока</button>
+    </div>
+    <form id="quick-form">
+      <label for="quick-date">Выбрать дату</label>
+      <div class="dates">
+        <input type="date" required min="0001-01-01" max="9999-12-31" id="quick-date">
+        <button class="action">Перенести</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="settings" class="panel" aria-labelledby="settings-title">
+    <div class="heading"><h2 id="settings-title">Настройки</h2><button class="link" id="settings-close">Закрыть</button></div>
+    <p role="status" id="data-status"></p>
+    <section id="appearance"><h3>Оформление</h3>
+      <label for="theme">Тема</label>
+      <select id="theme"><option value="light">Светлая</option><option value="dark">Тёмная</option></select>
+      <label for="density">Плотность списка</label>
+      <select id="density"><option value="normal">Обычный</option><option value="compact">Компактный</option></select>
+    </section>
+    <section id="backups"><h3>Резервное копирование</h3>
+      <p id="backup-info"></p>
+      <button class="action primary" id="export">Создать резервную копию</button>
+      <button class="action" id="share" hidden>Поделиться файлом</button>
+    </section>
+    <section id="import-section"><h3>Восстановление данных</h3>
+      <input type="file" accept=".json,application/json" id="backup-file" aria-label="Файл резервной копии JSON" hidden>
+      <button class="action" id="import">Восстановить из резервной копии</button>
+      <button class="link" id="undo-import" hidden>Вернуться к данным до импорта</button>
+    </section>
+    <section id="bin-section"><h3>Корзина</h3>
+      <button class="action" id="bin-open">Открыть корзину</button>
+    </section>
+    <section id="storage-section"><h3>Локальное хранилище</h3>
+      <p id="persist-status" role="status"></p>
+      <button class="action" id="protect">Защитить локальные данные</button>
+      <p id="usage"></p>
+      <p>Постоянное хранилище снижает риск автоматической очистки. Оно не защищает от ручного удаления, потери устройства и всех возможных сбоев. Храните отдельную копию.</p>
+    </section>
+    <section><h3>О приложении</h3>
+      <strong>Mobile TM</strong>
+      <p>Задачи хранятся только в этом браузере на устройстве. Регулярно сохраняйте копию отдельно, чтобы не потерять данные при очистке браузера или смене телефона.</p>
+    </section>
+  </dialog>
+  <dialog id="preview" class="panel" aria-labelledby="preview-title">
+    <div class="heading"><h2 id="preview-title">Проверка копии</h2><button class="link" id="cancel-import">Отмена</button></div>
+    <p id="summary"></p>
+    <label for="restore-mode">Режим восстановления</label>
+    <select id="restore-mode">
+      <option value="full">Полное восстановление</option>
+      <option value="merge">Объединить с текущими данными</option>
+    </select>
+    <p id="replace-note" class="danger">Текущие задачи, категории, корзина и настройки будут заменены содержимым копии.</p>
+    <button id="save-before" class="action">Создать копию текущих данных</button>
+    <div id="merge-panel" hidden>
+      <p id="merge-summary"></p>
+      <div id="conflicts"></div>
+    </div>
+    <p id="preview-status" role="status"></p>
+    <button id="apply-import" class="action primary">Заменить данные</button>
+  </dialog>
+  <dialog id="bin" class="panel" aria-labelledby="bin-title">
+    <div class="heading"><h2 id="bin-title">Корзина</h2><button id="bin-close" class="link">Закрыть</button></div>
+    <p>Хранение — 7 суток с удаления. Если приложение закрыто, очистка произойдёт при следующем запуске.</p>
+    <p id="bin-status" role="status"></p>
+    <div id="bin-list"></div>
+    <button id="empty-bin" class="action danger">Очистить корзину</button>
+  </dialog>
+  <div id="toast" hidden><span role="status" id="feedback"></span><button id="undo" hidden>Отменить</button></div>
+  <dialog id="bulk" aria-labelledby="bulk-title">
+    <div class="heading"><h2 id="bulk-title">Действие</h2><button class="link" id="mass-close">Закрыть</button></div>
+    <select id="operation" aria-label="Действие с выбранными задачами">
+      <option value="finish">Отметить выполненными</option><option value="resume">Вернуть в активные</option>
+      <option value="today">На сегодня</option><option value="tomorrow">На завтра</option>
+      <option value="date">Выбрать дату</option><option value="undate">Убрать срок</option>
+      <option value="priority">Изменить приоритет</option><option value="category">Изменить категорию</option>
+      <option value="pin">Закрепить</option><option value="unpin">Открепить</option>
+      <option value="trash">Переместить в корзину</option>
+    </select>
+    <select id="mass-priority" aria-label="Новый приоритет">
+      <option value="high">Высокий</option><option value="medium">Средний</option><option value="low">Низкий</option><option value="none">Без приоритета</option>
+    </select>
+    <select id="mass-category" aria-label="Новая категория"></select>
+    <input type="date" id="mass-date" aria-label="Новая дата" min="0001-01-01" max="9999-12-31">
+    <p id="mass-count"></p><p id="mass-error" role="alert"></p>
+    <button class="action" id="mass-apply">Применить</button>
+  </dialog>
+</body>
+</html>
